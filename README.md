@@ -1,78 +1,84 @@
-#  Player Psychological State Analysis from Facial Expressions
+# Latent Emotional State Analysis from Football Videos
 
-##  Introduction
-This project proposes a novel system for inferring players’ psychological states from facial expression sequences in real-world sports videos using a time-series deep learning framework integrated with face image quality assessment (FIQA).
+PyTorch research prototype for analysing the temporal evolution of facial-expression features in football videos. The output is a latent visual representation, not a psychological diagnosis.
 
----
+## Research paper
 
-##  Overview
+Cường, T. H., Huy, N. Q., Sơn, T. H., Phương, T. T., Quân, N. M., & Giang, P. T. (2026). “Suy luận trạng thái cảm xúc tiềm ẩn dựa trên biểu cảm khuôn mặt cầu thủ bằng mô hình chuỗi thời gian tích hợp chất lượng ảnh.” *Tạp chí Khoa học Đại học Cần Thơ*, 62(5), 43–54. [DOI: 10.22144/ctujos.2026.215](https://doi.org/10.22144/ctujos.2026.215) · [Paper page](https://ctujsvn.ctu.edu.vn/index.php/ctujsvn/article/view/8798)
 
-Monitoring psychological states in sports is challenging due to:
+The paper uses face-image quality as a continuous reliability signal, LSTM for temporal modelling, and proposes LSI, TDI and LVI to describe latent-state dynamics.
 
-- Motion blur, occlusion, and unstable camera conditions
-- Rapid emotional changes during gameplay  
-- Lack of continuous temporal modeling in traditional methods  
+## Pipeline
 
- This project addresses these issues by:
+```text
+Video -> RetinaFace -> FaceQnet -> Adaptive ResNet50 -> q_t * e_t -> LSTM -> LSI / TDI / LVI
+```
 
-- Modeling psychological state as a **continuous latent process**  
-- Integrating face image quality as a **reliability signal**  
-- Learning temporal dynamics using **LSTM**  
+![Project pipeline](demo/pineline.png)
 
----
+## Demo
 
-##  System Pipeline
-<img width="1525" height="404" alt="pipeline" src="https://github.com/user-attachments/assets/5e4cfb64-c2e4-4d4d-b7f2-e9224dd2fc6c" />
-<!-- <p align="center">
-  <img src="demo/pipeline.png" width="600"/>
-</p> -->
+- [Sample output video](demo/result.mp4.mp4)
+- [YouTube demo](https://youtu.be/hov_bqoBBvM)
 
-The system consists of the following stages:
+## Project files
 
-1. **Face Detection**  
-   - Detect faces in each frame using RetinaFace 
+```text
+main.py
+src/data.py       # FER2013 and video feature windows
+src/models.py     # Adaptive ResNet50 and LSTM
+src/pipeline.py   # video preprocessing, quality fusion and latent metrics
+src/train.py      # FER2013, sports fine-tuning and LSTM training
+data/             # local datasets and processed video features
+weights/          # local model checkpoints
+tests/            # core tests
+```
 
+## Setup
 
-2. **Face Image Quality Assessment (FIQA)**  
-   - Assign a quality score to each detected face  
-   - Used as a *soft confidence weight*, not a hard filter  
-
-3. **Feature Extraction**  
-   - Extract facial expression embeddings using improved ResNet50  
-
-4. **Time-Series Modeling**  
-   - Model temporal evolution using LSTM  
-   - Learn a latent psychological state vector  
-
-5. **Latent State Analysis**  
-   - Compute interpretable metrics:  
-     - **LSI** (Latent Stability Index)  
-     - **TDI** (Temporal Drift Index)  
-     - **LVI** (Latent Variability Index)  
-
----
-
-##  Dataset
-
-The system is trained using:
-
-- **FER2013** (pretraining)  
-- **Custom Sports Dataset**  
-  - Labels: *fatigue, stress, excitement*  
-  - Collected from FIFA & UEFA videos  
-- **Real Match Videos**  
-  - Used for time-series modeling  
-
----
-
-##  Demo
-
- [Watch on YouTube](https://youtu.be/hov_bqoBBvM)
----
-
-##  Requirements
+Install a PyTorch/torchvision build matching your CPU or CUDA environment, then install project dependencies:
 
 ```bash
-tensorflow
-opencv-python
-retinaface
+pip install -r requirements.txt
+```
+
+Datasets and model weights are not included. FER2013 expects a CSV with `pixels` and `emotion` columns. Sports images are organized in three class folders: `fatigue`, `stress`, and `excitement`.
+
+## Run
+
+Train the FER2013 model:
+
+```bash
+python main.py --stage train --task fer --input data/fer2013.csv --output weights/fer.pt
+```
+
+Fine-tune on sports face images:
+
+```bash
+python main.py --stage train --task sports --input data/sports_faces --checkpoint weights/fer.pt --output weights/sports.pt
+```
+
+Preprocess a video. Provide a TorchScript FaceQnet checkpoint and a trained feature checkpoint:
+
+```bash
+python main.py --stage preprocess --input data/raw/match.mp4 --checkpoint weights/fer.pt --faceqnet weights/faceqnet.torchscript --output data/processed/match.npz
+```
+
+Train the temporal model from extracted video records:
+
+```bash
+python main.py --stage train --task temporal --input data/processed --output weights/temporal.pt
+```
+
+Calculate metrics from an existing latent-state NumPy array shaped `[time, latent_dimension]`:
+
+```bash
+python main.py --stage analyze --input outputs/latent_states.npy --output outputs/metrics.npz
+```
+
+## Notes
+
+- Quality is applied as `x_t = q_t * e_t`; low-quality and missing detections remain in the sampled timeline with reduced or zero contribution.
+- LSI, TDI and LVI describe model representations; they do not verify a player's psychological state.
+- The current CLI does not yet generate latent-state arrays from video or render metric plots. The `evaluate` stage currently follows the latent-metric path.
+- The paper's reported results have not been reproduced by this repository. Runtime tests require PyTorch and have not been run in the current environment.

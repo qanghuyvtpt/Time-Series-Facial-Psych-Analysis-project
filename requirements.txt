@@ -1,0 +1,9 @@
+# Python 3.8 compatible PyTorch range; install matching CUDA build if needed.
+torch>=1.13,<2.5
+torchvision>=0.14,<0.20
+numpy>=1.21,<2.0
+pandas>=1.4,<3.0
+opencv-python>=4.6
+PyYAML>=6.0
+matplotlib>=3.5
+retina-face>=0.0.13
