@@ -18,7 +18,6 @@ Video -> RetinaFace -> FaceQnet -> Adaptive ResNet50 -> q_t * e_t -> LSTM -> LSI
 
 ## Demo
 
-- [Sample output video](demo/result.mp4.mp4)
 - [YouTube demo](https://youtu.be/hov_bqoBBvM)
 
 ## Project files
